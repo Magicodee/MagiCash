@@ -114,7 +114,7 @@ const use=n=>window.claude?window.claude.use(n).catch(()=>null):Promise.resolve(
 const API_URL=''; // optional: receipt reading through a server. Leave empty to read receipts on the phone.
 const CHAT_URL=''; // paste your Cloudflare Worker URL here (the smart assistant). Empty = quick local assistant only.
 // ---------- Accounts and cloud sync (Firebase). Leave FIREBASE empty to run fully local, no accounts. ----------
-const FIREBASE={apiKey:'',authDomain:'',projectId:'',appId:''}; // paste your Firebase web config here (see firebase-setup-AR.md)
+const FIREBASE={apiKey:'AIzaSyCQe7krjqjCAT1HIDARFS3qtTG4LlTf_W0',authDomain:'magicashh.firebaseapp.com',projectId:'magicashh',appId:'1:385502369803:web:31c77c34d778599048cf0e'}; // paste your Firebase web config here (see firebase-setup-AR.md)
 const CLOUD_ON=!!(FIREBASE.apiKey&&FIREBASE.projectId),FB_VER='10.14.1';
 const loadSDK=()=>{const b='https://www.gstatic.com/firebasejs/'+FB_VER+'/';return Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]).then(m=>({a:m[0],u:m[1],f:m[2]}))};
 let fbP=null;
