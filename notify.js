@@ -31,7 +31,7 @@ const VAPID_PUBLIC = 'BAYMke2quDG5SVxKzsozHcHegm47cz67wef-z7aZ4fO4ENefGMi4cI5O-x
         const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(VAPID_PUBLIC) });
         try { await api('/subscribe', { endpoint: s.endpoint }); } catch (e) { await s.unsubscribe(); throw e; }
         draw(card, t('Done. See you tonight.', 'تمام. نتقابل بالليل.'));
-      } catch (e) { draw(card, t('Something went wrong. Try again.', 'حصلت مشكلة. جرّب تاني.')); }
+      } catch (e) { draw(card, t('Something went wrong. Try again.', 'حصلت مشكلة. جرّب تاني.') + ' [' + e.name + ': ' + e.message + ']'); }
     };
     card.append(b);
   }
