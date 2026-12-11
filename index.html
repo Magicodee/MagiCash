@@ -302,13 +302,13 @@ async function askAI(o={}){if(!CHAT_URL)return null;if(!aiLeft())return{limit:tr
 S.did=S.did||(self.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
 const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
 try{const res=await fetch(CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({mode:o.mode||'chat',lang:S.lang,level,cur:S.cur,did:S.did,msgs:o.msgs||chat.filter(m=>!m.fb).slice(-6).map(m=>({role:m.role,content:String(m.content).slice(0,500)})),ctx:aiContext()})});
-if(res.status===429)return{limit:true};if(!res.ok)return null;
+if(res.status===429)return{limit:true};if(!res.ok){let d='';try{d=(await res.json()).detail||''}catch(e){}return{err:res.status+' '+d}}
 const j=await res.json();if(!j||typeof j.reply!=='string'||!j.reply.trim())return null;
 const u=S.aiUse&&S.aiUse.d===today()?S.aiUse.n:0;S.aiUse={d:today(),n:typeof j.left==='number'?Math.min(DAILY_USER,Math.max(u+1,DAILY_USER-j.left)):u+1};save();
-return{text:j.reply.trim()}}catch(e){return null}finally{clearTimeout(to)}}
+return{text:j.reply.trim()}}catch(e){return{err:'net '+(e&&e.name)}}finally{clearTimeout(to)}}
 async function ask(t){if(!t||thinking)return;chat.push({role:'user',content:t.slice(0,500)});if(!CHAT_URL){chat.push({role:'assistant',content:localAnswer(t)});return render()}thinking=true;render();
 const r=await askAI();let text,fb=false;
-if(r&&r.text)text=r.text;else{text=localAnswer(t);fb=!!CHAT_URL;if(r&&r.limit)text=L("You've used today's smart answers. Here's the quick version:",'خلصت أسئلتك الذكية النهاردة. دي النسخة السريعة:')+'\n'+text}
+if(r&&r.text)text=r.text;else{text=localAnswer(t);fb=!!CHAT_URL;if(r&&r.err)text+='\n['+r.err+']';if(r&&r.limit)text=L("You've used today's smart answers. Here's the quick version:",'خلصت أسئلتك الذكية النهاردة. دي النسخة السريعة:')+'\n'+text}
 chat.push({role:'assistant',content:text,fb});thinking=false;render()}
 async function roast(){if(busy)return;const a=analyze();if(!a){note=L('Add an expense first.','سجّل مصروف الأول.');return render()}const list=insights(a),second=a.by[1];
 const rep={personality:persOf(a)[1],roast:pick('o'+level,OPEN[level](L))+' '+lineFor(a.top.k,a.top.v,a.p),waste:`${cn(a.top.k)} — ${money(a.top.v)} (${a.p}%)${second?L(', then ',' وبعدها ')+cn(second.k):''}`,habit:list[0],surprise:`${a.big.name}: ${money(a.big.amt)}. ${list[1]||''}`,tip:pick('tip',T(TIPS))};
