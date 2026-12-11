@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MagiCash</title>
+<meta name="claude:search" content="MagiCash is an English and Arabic expense tracker. You log income and spending or photograph a receipt, see charts and goals, chat with an AI assistant and get a funny monthly roast. Dark green dashboard.">
+<meta name="theme-color" content="#0c1710">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"></noscript>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--bg:#0c1710;--side:#112117;--card:#172b1f;--line:#2c4735;--ink:#eef4e8;--mute:#a5bba8;--blue:#85bb65;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 Outfit,Thmanyah,sans-serif}
+html[lang=ar] body{font-family:Thmanyah,Tahoma,sans-serif}
+h1{font-size:clamp(2.2rem,8vw,4rem);line-height:1.2}h2{font-size:1.5rem}h3{font-size:1.1rem;margin-bottom:8px}
+.m{color:var(--mute)}
+input,select,button{font:inherit;color:inherit;background:var(--side);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:100%;min-width:0}
+button{cursor:pointer}button:disabled{opacity:.5}
+.go,button[aria-pressed=true],nav button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#0c1710;font-weight:600}
+:focus-visible{outline:3px solid #f6ad55;outline-offset:2px}
+header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+.logo{font-size:1.35rem;font-weight:800}.logo b{color:var(--blue)}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr)}
+nav{background:var(--side);padding:14px;display:flex;flex-direction:column;gap:6px;min-height:calc(100vh - 70px)}
+nav button{border:0;text-align:start;background:none;white-space:nowrap}
+main{padding:18px;display:grid;gap:16px;align-content:start;min-width:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.big{font-size:1.8rem;font-weight:800}
+.hero{max-width:900px;margin:auto;padding:48px 20px;display:grid;gap:22px}
+.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex:none}
+.donut span{width:108px;height:108px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;text-align:center;font-size:.9rem;line-height:1.25;padding:6px;overflow-wrap:anywhere}
+.tx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}.tx span{flex:1;min-width:140px;overflow-wrap:anywhere}
+.roast{background:linear-gradient(135deg,#2f5a3a,#18301f)}
+.track{height:9px;background:var(--side);border-radius:9px;overflow:hidden;margin:4px 0 10px}.track i{display:block;height:100%;background:var(--blue)}
+.msg{padding:10px 14px;border-radius:14px;background:var(--side);white-space:pre-wrap;max-width:85%}.me{background:var(--blue);color:#0c1710;justify-self:end}
+main,.hero,main>section{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}body{overflow-wrap:break-word}
+@media(max-width:720px){.shell{display:block}nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-height:0;padding:8px}nav button{white-space:normal;text-align:center;font-size:12px;line-height:1.35;padding:7px 2px}header{padding:10px 12px}header button{max-width:45vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}main{padding:12px;gap:12px}.card{padding:13px}.hero{padding:26px 14px}.big{font-size:1.5rem}input,select{font-size:16px;min-height:44px}.row>input,.row>select,.row>label{flex:1 1 100%;width:100%}label input,input[type=file]{width:100%}input[type=date]{-webkit-appearance:none;appearance:none}.msg{max-width:100%}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px;z-index:50}.dlg{max-width:440px;width:100%;display:grid;gap:10px}.synst{font-size:13px;color:var(--mute);padding:0 4px}#aForm input,#aDel input{width:100%}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=id=>document.getElementById(id),KEY='spendsense';
+let S={name:'',email:'',lang:'en',cur:'EGP',tx:[],budget:0,goal:0},page='dashboard',range=30,level=1,chat=[],draft=null,editing=null,busy=false,report=null,note='',q='',fcat='',fdate='',armed=false,verdict='',more=50,saveErr=false,thinking=false,auth=null,gp=false,syn='off',armOut=false;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.tx))S={...S,...d}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false}catch(e){saveErr=true}queueSync()};
+const L=(e,a)=>S.lang==='ar'?a:e;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{s=String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬\s]/g,'').replace(/٫/g,'.');if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(/,(\d{1,2})$/,'.$1');const v=+s.replace(/[^\d.]/g,'');return isFinite(v)?Math.round(v*100)/100:0};
+const C={food:['Food','أكل','#85bb65','🍔'],coffee:['Coffee & drinks','قهوة ومشروبات','#d69e6b','☕'],shopping:['Shopping','شوبينج','#f59e0b','🛍️'],transport:['Transport','مواصلات','#8b5cf6','🚕'],fun:['Entertainment','ترفيه','#2dd4bf','🎬'],bills:['Bills & subscriptions','فواتير واشتراكات','#f472b6','🧾'],other:['Others','أخرى','#64748b','📦']};
+const cn=k=>L(C[k][0],C[k][1]),money=n=>{if(S.hide)return'•••• '+esc(S.cur);n=Math.round((+n||0)*100)/100+0;return n.toLocaleString('en',{maximumFractionDigits:2})+' '+esc(S.cur)};
+const CURS=['EGP','SAR','AED','KWD','QAR','BHD','OMR','USD','EUR','GBP','CHF'];
+const sane=list=>(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&+x.amt>0&&isFinite(+x.amt)).map(x=>({id:String(x.id??'').replace(/[^\w.-]/g,'')||Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:String(x.name??'').slice(0,120),amt:Math.round(+x.amt*100)/100,cat:C[x.cat]?x.cat:'other',date:x.date,inc:!!x.inc}));
+S.tx=sane(S.tx);S.budget=+S.budget||0;S.goal=+S.goal||0;if(!CURS.includes(S.cur))S.cur='EGP';if(S.lang!=='ar')S.lang='en';
+const today=(off=0)=>{const d=new Date(Date.now()-off*864e5);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const sum=a=>Math.round(a.reduce((s,x)=>s+x.amt,0)*100)/100;
+function stats(){const t=today(),mo=t.slice(0,7),from=today(range-1),prevFrom=today(range*2-1),now=S.tx.filter(x=>x.date>=from&&x.date<=t),prev=S.tx.filter(x=>x.date>=prevFrom&&x.date<from),ex=now.filter(x=>!x.inc),spent=sum(ex),income=sum(now.filter(x=>x.inc));
+const by=Object.keys(C).map(k=>({k,v:sum(ex.filter(x=>x.cat===k))})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
+return{ex,spent,income,saved:income-spent,by,prevSpent:sum(prev.filter(x=>!x.inc)),month:sum(S.tx.filter(x=>!x.inc&&x.date.slice(0,7)===mo))}}
+const persona=k=>({coffee:['☕',L('The Coffee Addict','مدمن القهوة'),L('Your coffee budget needs its own salary.','القهوة عندك محتاجة مرتب لوحدها.')],shopping:['🛍️',L('The Shopper','ملك الشوبينج'),L('Your cart is always employed.','الكارت بتاعك عمره ما كان عاطل.')],food:['🍔',L('The Delivery Legend','أسطورة الدليفري'),L('The driver knows your birthday.','الطيار عارف عيد ميلادك.')]}[k]||['💀',L('The Financial Disaster','الكارثة المالية'),L('We need to talk.','لازم نتكلم.')]);
+function persOf(s){if(s.income&&s.saved>s.income*.25)return['🧠',L('The Money Master','أستاذ الفلوس'),L('Actually knows where money goes.','عارف فلوسه رايحة فين فعلاً.')];return persona(s.by[0]?.k)}
+const card=(h,b,c='')=>`<section class="card ${c}"><h3>${h}</h3>${b}</section>`;
+const opts=sel=>Object.keys(C).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${cn(k)}</option>`).join('');
+const btn=(act,label,cls='',v='',on)=>`<button class="${cls}" data-a="${act}" data-v="${v}" ${on===undefined?'':`aria-pressed="${on}"`}>${label}</button>`;
+function form(x={}){return`<div class="row"><select id="fType"><option value="">${L('Expense','مصروف')}</option><option value="1" ${x.inc?'selected':''}>${L('Income','دخل')}</option></select><input id="fName" value="${esc(x.name)}" placeholder="${L('Description','الوصف')}"><input id="fAmt" inputmode="decimal" value="${x.amt||''}" placeholder="${L('Amount','المبلغ')}"><select id="fCat">${opts(x.cat||'food')}</select><input id="fDate" type="date" value="${esc(x.date||today())}">${btn('saveTx',L('Save','حفظ'),'go')}${x.name!==undefined?btn('cancel',L('Cancel','إلغاء')):''}</div>`}
+const scanner=()=>card(' '+L('Scan a receipt','صوّر الريسيت'),`<p class="m">${L('Food, box or drinks receipt: take a photo and AI fills it in. You check before saving.','ريسيت أكل أو بوكس أو مشروبات: صوّره والـ AI يملاه، وإنت تراجع قبل الحفظ.')}</p><div class="row"><label>📷 ${L('Take a photo','صوّر دلوقتي')} <input type="file" id="camera" accept="image/*" capture="environment" ${busy?'disabled':''}></label><label>🖼️ ${L('From gallery','من الصور')} <input type="file" id="receipt" accept="image/*" ${busy?'disabled':''}></label></div>`);
+function donut(s){let at=0;const g=s.by.map(x=>{const a=at;at+=x.v/s.spent*100;return`${C[x.k][2]} ${a}% ${at}%`}).join(',')||'var(--line) 0 100%';
+return`<div class="row" style="gap:20px"><div class="donut" style="background:conic-gradient(${g})"><span><bdi>${money(s.spent)}</bdi></span></div><div>${s.by.map(x=>`<div><b style="color:${C[x.k][2]}">●</b> ${cn(x.k)} <b>${Math.round(x.v/s.spent*100)}%</b> <span class="m">${money(x.v)}</span></div>`).join('')||L('No spending in this period yet.','مفيش مصاريف في الفترة دي.')}</div></div>`}
+const ranges=()=>`<div class="row">${[[7,'7D'],[30,'30D'],[90,'3M'],[365,'1Y']].map(r=>btn('range',r[1],'',r[0],range===r[0])).join('')}</div>`;
+const goalCard=s=>{const p=S.goal?Math.max(0,Math.min(100,Math.round(s.saved/S.goal*100))):0;return card('🎯 '+L('Savings goal','هدف التوفير'),`<div class="row"><div class="donut" style="background:conic-gradient(#34d399 ${p}%,var(--line) 0)"><span>${p}%</span></div><p class="m">${S.goal?money(s.saved)+' / '+money(S.goal):L('Set a goal in Budgets.','حدد هدف من صفحة الميزانية.')}</p></div>`)};
+const views={
+dashboard(){const s=stats(),per=persOf(s),big=[...s.ex].sort((a,b)=>b.amt-a.amt)[0],ch=s.prevSpent?Math.round((s.spent/s.prevSpent-1)*100):null;
+return`${guestBanner()}<div><h2>${L('Hello','أهلاً')} ${esc(S.name)} 👋</h2><p class="m">${L("Let's see where your money went…",'تعالى نشوف فلوسك راحت فين…')}</p></div>${ranges()}
+<div class="grid">${[[L('Total spent','إجمالي المصروف'),s.spent],[L('Total income','إجمالي الدخل'),s.income],[L('You saved','وفرت'),s.saved]].map(a=>card(a[0],`<div class="big"><bdi>${money(a[1])}</bdi></div>`)).join('')}</div>
+${!S.tx.length?card(L('Start here','ابدأ من هنا'),btn('go',L('Add your first expense','سجّل أول مصروف'),'go','transactions')+' '+btn('demo',L('Try demo data','جرّب بيانات وهمية'))):''}
+<div class="grid">${card('📊 '+L('Spending overview','نظرة على المصاريف'),donut(s))}${card(L('AI Roast Time! 🔥','وقت التحفيل 🔥'),`<p class="big" style="font-size:1.3rem">🤖 ${esc(report?.roast||(s.spent?per[2]:L('Feed me data first.','سجّل حاجة الأول وأنا أظبطك.')))}</p>${btn('go',L('Full monthly report','التقرير الشهري'),'go','roast')}`,'roast')}</div>
+<div class="grid">${card('🎭 '+L('Your financial personality','شخصيتك المالية'),s.spent?`<div class="big">${per[0]} ${per[1]}</div><p>${per[2]}</p>`:'<p class="m">—</p>')}
+${card('📈 '+L('Key insights','أهم الملاحظات'),s.spent?`<p>${cn(s.by[0].k)}: ${Math.round(s.by[0].v/s.spent*100)}% ${L('of your spending','من مصاريفك')}</p><p>${L('Biggest expense','أكبر مصروف')}: ${esc(big.name)} (${money(big.amt)}, ${esc(big.date)})</p>${ch===null?'':`<p>${L('Spending vs previous period','المصروف مقارنة بالفترة اللي قبلها')}: <bdi>${ch>0?'+':''}${ch}%</bdi></p>`}`:'<p class="m">—</p>')}${goalCard(s)}</div>`},
+transactions(){const list=S.tx.filter(x=>(!q||x.name.toLowerCase().includes(q.toLowerCase()))&&(!fcat||x.cat===fcat)&&(!fdate||x.date===fdate)).sort((a,b)=>b.date.localeCompare(a.date));
+return`<h2>${L('Transactions','العمليات')}</h2>${card(editing?L('Edit','تعديل'):draft?L('Check the receipt','راجع الريسيت'):L('Add income or expense','أضف دخل أو مصروف'),form(editing?S.tx.find(x=>x.id===editing):draft||{})+(draft&&cands.length>1?`<div class="row" style="margin-top:8px">${L('Total is:','الإجمالي هو:')} ${cands.map(n=>btn('amt',n,'',n)).join('')}</div>`:''))}${scanner()}
+${card(L('History','السجل'),`<div class="row"><input id="q" value="${esc(q)}" placeholder="${L('Search','ابحث')}"><select id="fcat"><option value="">${L('All categories','كل التصنيفات')}</option>${opts(fcat)}</select><input type="date" id="fdate" value="${esc(fdate)}" aria-label="${L('Date','التاريخ')}"></div>${list.slice(0,more).map(x=>`<div class="tx"><span>${C[x.cat][3]} ${esc(x.name)}<br><small class="m">${esc(x.date)} · ${cn(x.cat)}</small></span><b style="color:${x.inc?'#34d399':'#fca5a5'}"><bdi>${x.inc?'+':'-'}${money(x.amt)}</bdi></b>${btn('edit',L('Edit','تعديل'),'',x.id)}${btn('del',L('Delete','حذف'),'',x.id)}</div>`).join('')||`<p class="m">${L('Nothing here yet.','لسه مفيش حاجة.')}</p>`}${list.length>more?`<div class="row" style="margin-top:10px">${btn('more',L('Show more','عرض المزيد')+` (${list.length-more})`)}</div>`:''}`)}`},
+analytics(){const s=stats(),months=[5,4,3,2,1,0].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return[m,sum(S.tx.filter(x=>!x.inc&&x.date.startsWith(m)))]}),max=Math.max(1,...months.map(m=>m[1]));
+return`<h2>${L('Analytics','التحليلات')}</h2>${ranges()}<div class="grid">${card(L('By category','حسب التصنيف'),donut(s))}${card(L('Month by month','مقارنة الشهور'),months.map(m=>`<div><bdi>${m[0]}</bdi> — ${money(m[1])}<div class="track"><i style="width:${m[1]/max*100}%"></i></div></div>`).join(''))}</div>`},
+assistant(){return`<h2>MagiCash AI 🤖</h2><section class="card" style="display:grid;gap:10px">${chat.map(m=>`<div class="msg ${m.role==='user'?'me':''}">${esc(m.content)}${m.fb?`<br><small class="m">⚡ ${L('Quick mode','وضع سريع')}</small>`:''}</div>`).join('')||`<p class="m">${L('Ask about your real data.','اسأل عن مصاريفك الحقيقية.')}</p>`}${thinking?`<div class="msg">${L('Thinking…','بفكر…')}</div>`:''}</section><div class="row">${[L('Where did most of my money go?','أغلب فلوسي راحت فين؟'),L('How much did I spend on food?','صرفت كام على الأكل؟'),L('Can I save 2,000 next month?','أقدر أوفر 2000 الشهر الجاي؟'),L('Why am I always broke?','ليه دايماً مفلس؟')].map(t=>btn('ask',t,'',t)).join('')}</div><div class="row"><input id="ask" style="flex:1" placeholder="${L('Type your question','اكتب سؤالك')}">${btn('send',L('Send','ابعت'),'go')}</div>${CHAT_URL?`<p class="m"><small>${L('Smart answers left today: ','الأسئلة الذكية المتبقية النهاردة: ')}<bdi>${aiLeft()}</bdi> · ${L('AI can make mistakes. Not financial advice.','الـ AI ممكن يغلط. مش استشارة مالية.')}</small></p>`:''}`},
+roast(){const s=stats(),per=persOf(s),r=report;
+return`<h2>${L('Your Monthly Reality Check','صدمة الشهر')}</h2><p class="m">${L('Last 30 days','آخر 30 يوم')}</p><div class="row">${[L('Gentle','حنيّن'),L('Savage friend','صاحبك الرخم'),L('Mom saw the bill','ماما شافت الكشف')].map((n,i)=>btn('level',n,'',i,level===i)).join('')}</div>${btn('roast',busy?L('Checking the evidence…','بنراجع الأدلة…'):L('Roast me','حفّل عليا'),'go')}
+${r?card(per[0]+' '+esc(r.personality),`<p class="big" style="font-size:1.25rem">${esc(r.roast)}</p>${[[L('Biggest waste','أكبر تضييع'),r.waste],[L('Most expensive habit','أغلى عادة'),r.habit],[L('Unexpected spending','مصروف مفاجئ'),r.surprise],[L('Tip','نصيحة'),r.tip]].map(a=>`<p><b>${a[0]}:</b> ${esc(a[1])}</p>`).join('')}${btn('share',L('Download share card (no amounts)','نزّل كارت المشاركة (من غير مبالغ)'))}`,'roast'):''}`},
+goals(){const s=stats(),p=S.budget?Math.round(s.month/S.budget*100):0;
+return`<h2>${L('Budgets & Goals','الميزانية والأهداف')}</h2>${card(L('Set your numbers','حدد أرقامك'),`<div class="row"><label>${L('Monthly budget','ميزانية الشهر')} <input id="budget" inputmode="decimal" value="${S.budget||''}"></label><label>${L('Savings goal','هدف التوفير')} <input id="goal" inputmode="decimal" value="${S.goal||''}"></label></div>${S.budget?`<p>${money(s.month)} / ${money(S.budget)} (${p}%)</p><div class="track"><i style="width:${Math.min(p,100)}%;background:${p>=80?'#f87171':'var(--blue)'}"></i></div>${p>=80?`<p>⚠️ ${p>=100?L('You are over budget.','عدّيت الميزانية.'):L('Close to your limit.','قربت تعدّي الميزانية.')}</p>`:''}`:''}`)}${goalCard(s)}
+${card('⚖️ '+L('Purchase court','محكمة المشتريات'),`<div class="row"><input id="price" inputmode="decimal" placeholder="${L('Price of the thing','سعر الحاجة')}">${btn('judge',L('Judge it','احكم يا قاضي'),'go')}</div><p>${verdict}</p>`)}`},
+prefs(){const cur=`<select id="cur">${CURS.map(c=>`<option ${c===S.cur?'selected':''}>${c}</option>`).join('')}</select>`,nm=`<input id="name" value="${esc(S.name)}" aria-label="${L('Name','الاسم')}">`,wipeBtn=btn('wipe',armed?L('Press again to delete everything','دوس تاني لمسح كل حاجة'):L('Delete account and data','امسح الحساب والبيانات'));let body;
+if(!CLOUD_ON)body=`<div class="row">${nm}<input id="email" type="email" value="${esc(S.email)}" placeholder="Email">${cur}</div><p class="m">${L('Saved in this browser only. Plan: Free.','محفوظ على المتصفح ده بس. الخطة: مجانية.')}</p>${wipeBtn}`;
+else if(S.uid)body=`<div class="row">${nm}<input value="${esc(S.email)}" readonly dir="ltr" aria-label="Email">${cur}</div><p class="m"><span class="synI">${synIcon()}</span> <span class="synT">${synText()}</span></p><div class="row">${btn('syncnow',L('Sync now','زامن دلوقتي'))}${btn('logout',armOut?L('Press again to log out','دوس تاني للخروج'):L('Log out','تسجيل الخروج'))}${btn('delopen',L('Delete account','حذف الحساب'))}</div>${auth&&auth.mode==='del'?delBox():''}`;
+else body=`<div class="row">${nm}${cur}</div><div class="card" style="border-color:var(--blue);margin-top:10px"><b>💌 ${L('Your data lives only on this device','بياناتك على الجهاز ده بس')}</b><p>${L('Sign up with email (free) so your data is saved to your account and never disappears.','سجّل بالإيميل (ببلاش) عشان بياناتك تتحفظ على حسابك وما تضيعش.')}</p>${auth?'':`<div class="row">${btn('aopen',L('Sign up with email','سجّل بالإيميل'),'go','up')}${btn('aopen',L('Log in','تسجيل الدخول'),'','in')}</div>`}</div><div style="margin-top:10px">${wipeBtn}</div>`;
+return`<h2>${L('Settings & Profile','الإعدادات والحساب')}</h2>${card(L('Account','الحساب'),body)}${CLOUD_ON&&!S.uid&&auth?authCard():''}${backupCard()}`}};
+function landing(){return`<div class="hero"><h1>${L("Your money has a story.<br>Let's find out.",'فلوسك وراها حكاية.<br>تعالى نكشفها.')}</h1><p class="m">${L('Track your spending, understand your habits, and get brutally honest AI insights.','سجّل مصاريفك، افهم عاداتك، واسمع رأي الـ AI بمنتهى الصراحة.')}</p>
+<section class="card"><h3>${L('What should we call you?','نناديك بإيه؟')}</h3><div class="row"><input id="newName" placeholder="${L('Your name','اسمك')}" maxlength="30">${CLOUD_ON?'':`<input id="newEmail" type="email" placeholder="${L('Email (optional)','الإيميل (اختياري)')}">`}${btn('start',CLOUD_ON?L('Start as guest','ابدأ كضيف'):L('Start for free','ابدأ مجاناً'),'go')}${btn('how',L('See how it works','شوف بيشتغل إزاي'))}</div>${CLOUD_ON?`<p class="m"><small>${L('Name only = guest: your data stays on this device.','بالاسم بس = ضيف: بياناتك بتفضل على الجهاز ده.')}</small></p>`:''}</section>
+${CLOUD_ON?(auth&&auth.mode!=='del'?authCard():card('💌 '+L('Want your data saved?','عايز بياناتك تتحفظ؟'),`<p class="m">${L('Create a free account with your email and open your data on any device.','اعمل حساب ببلاش بالإيميل وافتح بياناتك من أي جهاز.')}</p><div class="row">${btn('aopen',L('Sign up with email','سجّل بالإيميل'),'go','up')}${btn('aopen',L('Log in','تسجيل الدخول'),'','in')}</div>`)):''}
+<div class="grid" id="how">${[[L('Track everything','سجّل كل حاجة'),L('Log your income and expenses.','سجّل دخلك ومصاريفك.')],[L('Understand your habits','افهم عاداتك'),L('See what you spend most on.','اكتشف أكتر حاجة بتصرف عليها.')],[L('Get AI insights','اسأل الـ AI'),L('Ask about your own spending.','اسأل الذكاء الاصطناعي عن مصاريفك.')],[L('Get roasted','استعد للتحفيل'),L('Hear the truth about your habits.','اسمع الحقيقة عن عاداتك المالية.')]].map(a=>card(a[0],`<p class="m">${a[1]}</p>`)).join('')}</div></div>`}
+const LIVE=['q','budget','goal','ask','price','newName','newEmail','aName','aEmail','aPass'],VAL=['q','budget','goal','price','newName','newEmail','aName','aEmail','aPass'];
+const snap=()=>{const a=document.activeElement,keep={};VAL.forEach(i=>{const el=$(i);if(el)keep[i]=el.value});return{keep,f:a&&LIVE.includes(a.id)?{id:a.id,s:a.selectionStart,e:a.selectionEnd}:null}};
+const back=z=>{for(const i in z.keep){const el=$(i);if(el)el.value=z.keep[i]}if(z.f){const el=$(z.f.id);if(el){el.focus({preventScroll:true});try{el.setSelectionRange(z.f.s,z.f.e)}catch(e){}}}};
+function render(){const z=snap();document.documentElement.lang=S.lang;document.documentElement.dir=L('ltr','rtl');
+const nav=[['dashboard','🏠',L('Dashboard','الرئيسية')],['transactions','💳',L('Transactions','العمليات')],['analytics','📊',L('Analytics','التحليلات')],['assistant','🤖',L('AI Assistant','المساعد الذكي')],['roast','🔥',L('Monthly Roast','تحفيل الشهر')],['goals','🎯',L('Budgets & Goals','الميزانية والأهداف')],['prefs','⚙️',L('Settings','الإعدادات')]];
+$('app').innerHTML=`<div id="bg" ${gp?'inert aria-hidden="true"':''}><header><div class="logo">👛 Magi<b>Cash</b></div><div class="row">${CLOUD_ON&&S.uid?`<span class="synst synI" role="status" title="${esc(synText())}">${synIcon()}</span>`:''}${S.name?`<button data-a="hide" aria-label="${L('Hide amounts','إخفاء المبالغ')}" title="${L('Hide amounts','إخفاء المبالغ')}" aria-pressed="${!!S.hide}">${S.hide?'🙈':'👁️'}</button>`:''}${btn('lang',L('العربية','English'))}${S.name?btn('go','👤 '+esc(S.name),'','prefs'):''}</div></header>`+(S.name?`<div class="shell"><nav>${nav.map(n=>btn('go',n[1]+' '+n[2],'',n[0],page===n[0])).join('')}</nav><main>${saveErr?`<p role="alert" class="card">⚠️ ${L("Couldn't save to this browser (private mode or storage full). Export a backup now.",'مقدرتش أحفظ على المتصفح (وضع خصوصية أو المساحة مليانة). صدّر نسخة احتياطية دلوقتي.')}</p>`:''}${note?`<p role="status" class="card">${note}</p>`:''}${views[page]()}</main></div>`:landing())+`<footer dir="ltr" style="text-align:center;padding:18px;color:var(--mute)">Website developed by <a href="https://www.tiktok.com/@magicode_?_r=1&_t=ZS-97XzJ8HA58C" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600">Magicode</a></footer></div>`+(gp&&S.name?gpOverlay():'');back(z);if(gp){const b=document.querySelector('.dlg button');if(b)b.focus()}}
+const use=n=>window.claude?window.claude.use(n).catch(()=>null):Promise.resolve(null),dlP=use('downloads');
+const API_URL=''; // optional: receipt reading through a server. Leave empty to read receipts on the phone.
+const CHAT_URL=''; // paste your Cloudflare Worker URL here (the smart assistant). Empty = quick local assistant only.
+// ---------- Accounts and cloud sync (Firebase). Leave FIREBASE empty to run fully local, no accounts. ----------
+const FIREBASE={apiKey:'',authDomain:'',projectId:'',appId:''}; // paste your Firebase web config here (see firebase-setup-AR.md)
+const CLOUD_ON=!!(FIREBASE.apiKey&&FIREBASE.projectId),FB_VER='10.14.1';
+const loadSDK=()=>{const b='https://www.gstatic.com/firebasejs/'+FB_VER+'/';return Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]).then(m=>({a:m[0],u:m[1],f:m[2]}))};
+let fbP=null;
+const fb=()=>fbP||(fbP=loadSDK().then(k=>{const app=k.a.initializeApp(FIREBASE);return{u:k.u,f:k.f,au:k.u.getAuth(app),db:k.f.getFirestore(app)}}).catch(e=>{fbP=null;throw e}));
+const lng=x=>{try{x.au.languageCode=S.lang}catch(e){}};
+const cloud={
+async user(){const x=await fb();return new Promise(ok=>{let off,done=false;off=x.u.onAuthStateChanged(x.au,u=>{if(done)return;done=true;if(off)off();ok(u?{uid:u.uid,email:u.email||''}:null)});if(done&&off)off()})},
+async signUp(e,p){const x=await fb();lng(x);const c=await x.u.createUserWithEmailAndPassword(x.au,e,p);Promise.resolve(x.u.sendEmailVerification(c.user)).catch(()=>{});return{uid:c.user.uid,email:c.user.email||e}},
+async signIn(e,p){const x=await fb(),c=await x.u.signInWithEmailAndPassword(x.au,e,p);return{uid:c.user.uid,email:c.user.email||e}},
+async reset(e){const x=await fb();lng(x);await x.u.sendPasswordResetEmail(x.au,e)},
+async out(){const x=await fb();await x.u.signOut(x.au)},
+async pull(uid){const x=await fb(),f=x.f,r=await Promise.all([f.getDoc(f.doc(x.db,'users',uid)),f.getDocs(f.collection(x.db,'users',uid,'months'))]),tx=[];r[1].forEach(d=>{const t=d.data().tx;if(Array.isArray(t))tx.push(...t)});return{profile:r[0].exists()?r[0].data():null,tx}},
+async push(uid,prof,put,del){const x=await fb(),f=x.f,ops=[];
+ if(prof)ops.push(b=>b.set(f.doc(x.db,'users',uid),prof,{merge:true}));
+ for(const k in put)ops.push(b=>b.set(f.doc(x.db,'users',uid,'months',k),{tx:put[k],u:Date.now()}));
+ for(const k of del)ops.push(b=>b.delete(f.doc(x.db,'users',uid,'months',k)));
+ for(let i=0;i<ops.length;i+=400){const b=f.writeBatch(x.db);ops.slice(i,i+400).forEach(o=>o(b));await b.commit()}},
+async destroy(pass){const x=await fb(),u=x.au.currentUser,f=x.f;if(!u)throw{code:'auth/no-user'};
+ await x.u.reauthenticateWithCredential(u,x.u.EmailAuthProvider.credential(u.email,pass));
+ const m=await f.getDocs(f.collection(x.db,'users',u.uid,'months')),ids=[];m.forEach(d=>ids.push(d.id));
+ for(let i=0;i<ids.length;i+=400){const b=f.writeBatch(x.db);ids.slice(i,i+400).forEach(id=>b.delete(f.doc(x.db,'users',u.uid,'months',id)));await b.commit()}
+ const b=f.writeBatch(x.db);b.delete(f.doc(x.db,'users',u.uid));await b.commit();await x.u.deleteUser(u)}
+};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+'.'+s.length};
+const canon=x=>({id:x.id,name:x.name,amt:x.amt,cat:x.cat,date:x.date,inc:!!x.inc});
+const monthsOf=list=>{const o={};for(const x of list){const k=x.date.slice(0,7);(o[k]=o[k]||[]).push(canon(x))}for(const k in o)o[k].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));return o};
+const profOf=()=>({name:S.name,email:S.email||'',cur:S.cur,budget:S.budget||0,goal:S.goal||0});
+const stateHash=()=>{const m=monthsOf(S.tx);return hsh(Object.keys(m).sort().map(k=>k+JSON.stringify(m[k])).join('|')+JSON.stringify(profOf()))};
+let synced={mon:{},prof:''},syncT=0,syncing=false,again=false,retry=0,pullRetry=0,newProf=false,hiddenAt=0;
+const synIcon=()=>({ok:'☁️✓',saving:'☁️…',err:'⚠️☁️'}[syn]||'');
+const synText=()=>({ok:L('Synced to your account','متزامن مع حسابك'),saving:L('Saving…','بنحفظ…'),err:L('Not synced yet. We will retry.','لسه ما اتزامنش. هنحاول تاني.')}[syn]||L('Not signed in','مش مسجّل دخول'));
+function setSyn(st){syn=st;document.querySelectorAll('.synI').forEach(e=>e.textContent=synIcon());document.querySelectorAll('.synT').forEach(e=>e.textContent=synText())}
+function queueSync(ms=2500){if(!CLOUD_ON||!S.uid)return;clearTimeout(syncT);syncT=setTimeout(flush,ms)}
+async function flush(){
+ if(!CLOUD_ON||!S.uid)return;if(syncing){again=true;return}
+ clearTimeout(syncT);
+ const uid=S.uid,mon=monthsOf(S.tx),pj=JSON.stringify(profOf()),h=stateHash(),put={},js={},del=[];
+ for(const k in mon){const j=JSON.stringify(mon[k]);if(synced.mon[k]!==j){put[k]=mon[k];js[k]=j}}
+ for(const k in synced.mon)if(!mon[k])del.push(k);
+ const pc=pj!==synced.prof;
+ if(!pc&&!newProf&&!del.length&&!Object.keys(put).length){if(S.ph!==h||S.syncedUid!==uid){S.ph=h;S.syncedUid=uid;persist()}setSyn('ok');return}
+ syncing=true;setSyn('saving');
+ try{const prof=pc||newProf?{...JSON.parse(pj),u:Date.now(),...(newProf?{createdAt:Date.now()}:{})}:null;
+  await cloud.push(uid,prof,put,del);
+  if(S.uid!==uid)return;
+  for(const k in js)synced.mon[k]=js[k];for(const k of del)delete synced.mon[k];
+  synced.prof=pj;newProf=false;retry=0;S.syncedUid=uid;S.ph=h;persist();setSyn('ok')}
+ catch(e){if(S.uid===uid){retry++;setSyn('err');if(retry<=6)syncT=setTimeout(flush,Math.min(60000,2000*2**retry))}}
+ finally{syncing=false;if(again){again=false;queueSync(400)}}
+}
+async function flushNow(){clearTimeout(syncT);for(let i=0;i<30&&syncing;i++)await sleep(100);await flush();for(let i=0;i<30&&syncing;i++)await sleep(100)}
+async function pullSync(){
+ if(!CLOUD_ON||!S.uid)return false;
+ for(let i=0;i<50&&syncing;i++)await sleep(100);
+ if(syncing)return false;
+ const uid=S.uid;syncing=true;setSyn('saving');let ok=false;
+ try{const r=await cloud.pull(uid);if(S.uid!==uid)return false;
+  const cl=sane(r.tx),p=r.profile||{},known=S.syncedUid===uid,dirty=known&&S.ph!==stateHash(),localEmpty=!S.tx.length;
+  if(!known||dirty){const have=new Set(S.tx.map(x=>x.id));S.tx=S.tx.concat(cl.filter(x=>!have.has(x.id)))}else S.tx=cl;
+  if(r.profile){
+   if(!known){if(p.name)S.name=String(p.name).slice(0,30);if(localEmpty&&CURS.includes(p.cur))S.cur=p.cur;S.budget=S.budget||+p.budget||0;S.goal=S.goal||+p.goal||0}
+   else if(!dirty){if(p.name)S.name=String(p.name).slice(0,30);if(CURS.includes(p.cur))S.cur=p.cur;S.budget=+p.budget||0;S.goal=+p.goal||0}}
+  newProf=!r.profile;
+  synced.mon={};const bm=monthsOf(cl);for(const k in bm)synced.mon[k]=JSON.stringify(bm[k]);
+  synced.prof=r.profile?JSON.stringify({name:String(p.name||'').slice(0,30),email:p.email||'',cur:p.cur||'',budget:+p.budget||0,goal:+p.goal||0}):'';
+  if(known&&!dirty)S.ph=stateHash();
+  S.syncedUid=uid;persist();retry=0;pullRetry=0;ok=true;setSyn('ok')}
+ catch(e){setSyn('err');if(pullRetry<4){pullRetry++;setTimeout(()=>pullSync().then(k=>k&&render()),15000*pullRetry)}}
+ finally{syncing=false;queueSync(300)}
+ return ok}
+async function bootCloud(){
+ if(!CLOUD_ON||!S.uid)return;
+ try{const u=await cloud.user();if(!S.uid)return;
+  if(!u||u.uid!==S.uid){S.uid='';persist();setSyn('off');note=L('Your session ended. Log in again to keep syncing.','الجلسة خلصت. سجّل دخول تاني عشان المزامنة تكمل.');render();return}
+  if(u.email)S.email=u.email}catch(e){setSyn('err');return}
+ if(await pullSync())render()}
+const localWipe=()=>{S={...S,name:'',email:'',tx:[],budget:0,goal:0};delete S.aiUse;chat=[];report=null;draft=editing=null;more=50};
+async function logout(){
+ if(!S.uid)return;
+ if(!armOut){await flushNow();if(S.ph!==stateHash()||syn==='err'){armOut=true;note=L('⚠️ Some changes are not synced yet. Press Log out again to leave anyway and lose them.','⚠️ فيه تغييرات لسه ما اتزامنتش. دوس تسجيل الخروج تاني لو عايز تخرج وتخسرها.');render();return}}
+ armOut=false;clearTimeout(syncT);try{await cloud.out()}catch(e){}
+ localWipe();S.uid='';S.syncedUid='';S.ph='';synced={mon:{},prof:''};syn='off';page='dashboard';note='';auth=null;persist();render()}
+async function syncNow(){setSyn('saving');await flushNow();await pullSync();render()}
+const AERR={
+ 'auth/email-already-in-use':['This email already has an account. Try logging in.','الإيميل ده عليه حساب بالفعل. جرّب تسجّل دخول.'],
+ 'auth/invalid-email':['That email looks wrong.','الإيميل شكله غلط.'],
+ 'auth/weak-password':['Password is too weak. Use 8+ characters.','الباسورد ضعيف. استخدم 8 حروف على الأقل.'],
+ 'auth/invalid-credential':['Wrong email or password.','الإيميل أو الباسورد غلط.'],
+ 'auth/wrong-password':['Wrong email or password.','الإيميل أو الباسورد غلط.'],
+ 'auth/user-not-found':['Wrong email or password.','الإيميل أو الباسورد غلط.'],
+ 'auth/too-many-requests':['Too many attempts. Wait a few minutes and try again.','محاولات كتير. استنى كام دقيقة وجرّب تاني.'],
+ 'auth/network-request-failed':['No internet connection.','مفيش اتصال بالنت.'],
+ 'auth/operation-not-allowed':['Email sign-in is not enabled in Firebase yet.','تسجيل الإيميل لسه مش متفعّل في Firebase.']};
+const authMsg=e=>{const t=AERR[String(e&&e.code||'')];return t?L(t[0],t[1]):L('Something went wrong. Try again.','حصلت مشكلة. جرّب تاني.')};
+const mkAuth=m=>({mode:m,err:'',ok:'',busy:false});
+async function authGo(){
+ if(!auth||auth.busy||auth.mode==='del')return;
+ const m=auth.mode,email=($('aEmail').value||'').trim(),pass=$('aPass')?$('aPass').value:'',name=$('aName')?$('aName').value.trim():'';
+ const fail=t=>{auth.err=t;auth.ok='';render()};
+ if(!/^\S+@\S+\.\S+$/.test(email))return fail(L('Enter a valid email.','اكتب إيميل صحيح.'));
+ if(m==='up'&&!name)return fail(L('Enter your name.','اكتب اسمك.'));
+ if(m==='up'&&pass.length<8)return fail(L('Password must be at least 8 characters.','الباسورد لازم يكون 8 حروف على الأقل.'));
+ if(m==='in'&&!pass)return fail(L('Enter your password.','اكتب الباسورد.'));
+ auth.busy=true;auth.err='';auth.ok='';render();
+ try{
+  if(m==='reset'){try{await cloud.reset(email)}catch(e){if(e&&e.code==='auth/network-request-failed')throw e}
+   auth.busy=false;auth.ok=L('If this email has an account, a reset link is on its way. Check spam too.','لو الإيميل ده عليه حساب هيوصله لينك تغيير الباسورد. شوف السبام كمان.');render();return}
+  const u=m==='up'?await cloud.signUp(email,pass):await cloud.signIn(email,pass);
+  S.uid=u.uid;S.email=u.email;if(m==='up')S.name=name.slice(0,30);
+  await pullSync();
+  if(!S.name)S.name=u.email.split('@')[0].slice(0,30);
+  auth=null;gp=false;page='dashboard';
+  note=syn==='err'?L('Logged in, but syncing is not working yet. We will keep trying.','سجّلت دخول، بس المزامنة لسه مش شغالة. هنفضل نحاول.'):m==='up'?L('Account created ✅ Your data is now saved. We sent you a verification email.','الحساب اتعمل ✅ بياناتك بقت محفوظة. بعتنالك إيميل تفعيل.'):L('Logged in ✅','سجّلت دخول ✅');
+  save();render()}
+ catch(e){if(auth){auth.busy=false;auth.err=authMsg(e);render()}}}
+async function delGo(){
+ if(!auth||auth.busy||auth.mode!=='del')return;const pass=$('aPass')?$('aPass').value:'';
+ if(!pass){auth.err=L('Enter your password to confirm.','اكتب الباسورد للتأكيد.');render();return}
+ auth.busy=true;auth.err='';render();
+ try{await cloud.destroy(pass);clearTimeout(syncT);try{localStorage.removeItem(KEY)}catch(e){}
+  localWipe();S.uid='';S.syncedUid='';S.ph='';synced={mon:{},prof:''};syn='off';auth=null;page='dashboard';note='';persist();render()}
+ catch(e){if(auth){auth.busy=false;auth.err=authMsg(e);render()}}}
+const authCard=()=>{const m=auth.mode,t={up:L('Create your account','اعمل حسابك'),in:L('Log in','تسجيل الدخول'),reset:L('Reset password','استرجاع الباسورد')}[m],go={up:L('Create account','إنشاء الحساب'),in:L('Log in','دخول'),reset:L('Send reset link','ابعتلي اللينك')}[m];
+ return card(t,`${m==='up'?`<p class="m">${L('Free. Your data is saved to your account and opens on any device.','ببلاش. بياناتك بتتحفظ على حسابك وتفتحها من أي جهاز.')}${S.tx.length?' '+L('Your current data will be saved to it.','والبيانات اللي عندك دلوقتي هتتحفظ فيه.'):''}</p>`:''}<form id="aForm" novalidate style="display:grid;gap:8px">${m==='up'?`<input id="aName" autocomplete="name" maxlength="30" aria-label="${L('Name','الاسم')}" placeholder="${L('Your name','اسمك')}" value="${esc(S.name)}">`:''}<input id="aEmail" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Email" placeholder="Email">${m==='reset'?'':`<input id="aPass" type="password" dir="ltr" autocomplete="${m==='up'?'new-password':'current-password'}" aria-label="${L('Password','الباسورد')}" placeholder="${m==='up'?L('Password (8+ characters)','الباسورد (8 حروف على الأقل)'):L('Password','الباسورد')}">`}${auth.err?`<p role="alert" style="color:#fca5a5">${esc(auth.err)}</p>`:''}${auth.ok?`<p role="status" style="color:var(--blue)">${esc(auth.ok)}</p>`:''}<button class="go" type="submit" ${auth.busy?'disabled':''}>${auth.busy?'…':go}</button></form><div class="row" style="margin-top:8px">${m!=='in'?btn('amode',L('I have an account','عندي حساب'),'','in'):''}${m!=='up'?btn('amode',L('Create account','حساب جديد'),'','up'):''}${m==='in'?btn('amode',L('Forgot password?','نسيت الباسورد؟'),'','reset'):''}${btn('aclose',S.name?L('Cancel','إلغاء'):L('Back','رجوع'))}</div>`)};
+const delBox=()=>`<form id="aDel" novalidate style="display:grid;gap:8px;margin-top:10px"><p>${L('This permanently deletes your account and all your cloud data. Enter your password to confirm.','ده هيمسح حسابك وكل بياناتك من السحابة نهائياً. اكتب الباسورد للتأكيد.')}</p><input id="aPass" type="password" dir="ltr" autocomplete="current-password" aria-label="${L('Password','الباسورد')}" placeholder="${L('Password','الباسورد')}">${auth.err?`<p role="alert" style="color:#fca5a5">${esc(auth.err)}</p>`:''}<button class="go" type="submit" ${auth.busy?'disabled':''}>${auth.busy?'…':L('Delete forever','احذف نهائياً')}</button></form><div class="row" style="margin-top:6px">${btn('aclose',L('Cancel','إلغاء'))}</div>`;
+const gpOverlay=()=>`<div class="ov"><div class="card dlg" role="dialog" aria-modal="true" aria-labelledby="gpT"><h3 id="gpT">💌 ${L('A message from MagiCash','رسالة من MagiCash')}</h3><p>${L(`Hi ${esc(S.name)}! You joined as a guest, so your data lives only on this device. Clear the browser or switch phones and it can disappear easily.`,`أهلاً ${esc(S.name)}! إنت داخل كضيف، يعني بياناتك محفوظة على الجهاز ده بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل ممكن تضيع بسهولة.`)}</p><p>${L('Sign up with your email (free) and your data is saved to your account and opens on any device.','سجّل بالإيميل (ببلاش) وبياناتك تتحفظ على حسابك وتفتحها من أي جهاز.')}</p><div class="row">${btn('gpUp',L('Save my data','احفظ بياناتي'),'go')}${btn('gpLater',L('Continue as guest','كمّل كضيف'))}</div></div></div>`;
+const guestBanner=()=>CLOUD_ON&&!S.uid&&S.gDismiss!==today()?`<section class="card" role="note" style="border-color:var(--blue)"><h3>💌 ${L('MagiCash: keep your data safe','MagiCash: احفظ بياناتك')}</h3><p>${L('You are using a guest account, so your data exists only on this device. Sign up with email (free) so it never disappears and opens anywhere.','إنت داخل كضيف، فبياناتك على الجهاز ده بس وممكن تضيع بسهولة. سجّل بالإيميل (ببلاش) عشان تتحفظ وتفتحها من أي مكان.')}</p><div class="row">${btn('aopen',L('Sign up with email','سجّل بالإيميل'),'go','up')}${btn('aopen',L('I have an account','عندي حساب'),'','in')}${btn('gDis',L('Later','بعدين'))}</div></section>`:'';
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)});
+async function call(prompt,o={}){const image=o.images?await b64(o.images[0]):null,res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,image})});if(!res.ok)throw{code:'http_'+res.status};return res.json()}
+const remote=Object.assign(p=>call(p),{json:async(p,o)=>{const t=(await call(p,o)).text;return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))},limits:async()=>({images:true})});
+const aiP=window.claude?use('sample'):Promise.resolve(API_URL?remote:null);
+const noAI=()=>L('AI is not available right now. Try again later.','الـ AI مش متاح دلوقتي. جرّب تاني.');
+const totals=list=>{const ex=list.filter(x=>!x.inc);return{spent:sum(ex),income:sum(list.filter(x=>x.inc)),byCategory:Object.fromEntries(Object.keys(C).map(k=>[k,sum(ex.filter(x=>x.cat===k))]).filter(a=>a[1]))}};
+const thisMonth=()=>S.tx.filter(x=>x.date.startsWith(today().slice(0,7)));
+const data=()=>JSON.stringify({today:today(),currency:S.cur,monthlyBudget:S.budget,savingsGoal:S.goal,thisMonth:totals(thisMonth()),allTime:totals(S.tx),transactions:[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).slice(-200).map(x=>[x.date,x.name,x.amt,x.cat,x.inc?'income':'expense'])});
+const pick=(key,a)=>{S.seen=S.seen||{};const id=S.lang+key;let u=S.seen[id]||[];if(u.length>=a.length)u=u.slice(-1);const free=a.map((_,i)=>i).filter(i=>!u.includes(i)),i=free[Math.random()*free.length|0]??0;S.seen[id]=u.concat(i);save();return a[i]};
+const OPEN=[
+L=>L(['No judgement, just facts.','You are doing fine, but look.','A gentle heads-up.','We can fix this together.'],['من غير زعل خالص.','إنت جامد، بس بص كده.','تنبيه صغير بكل حب.','ولا يهمك، هنظبطها سوا.','خد نفس واسمعني.','الموضوع بسيط بإذن الله.']),
+L=>L(['Bro. Seriously?','We need a group meeting.','I saw the numbers. Wow.','Explain yourself.'],['يا صاحبي إنت كويس؟','لا بقى، اقعد كده.','أنا شفت الأرقام واتخضيت.','إنت بتهزر صح؟','المحفظة بعتتلي تستنجد.','يا ابني ده إنت مش طبيعي.']),
+L=>L(['Mom: come here. Now.','Mom: is money growing on trees?','Mom: wait till your father hears.'],['تعالى هنا، إيه ده؟!','هو أنا خلفت وزير مالية ولا إيه؟','استنى لما أبوك يشوف الكشف.','وأنا اللي بقولك في أكل في البيت!','هو الفلوس بتطلع من الحنفية؟','يا خسارة تربيتي.'])];
+const LINES={
+food:[['{a} on food. The driver calls you family.','Your kitchen filed a missing person report.','You could have hired a chef.'],['{a} أكل؟ الطيار بقى من العيلة.','المطبخ عندك قدّم بلاغ إنك مختفي.','تطبيق الدليفري ناوي يعملك عيد ميلاد.','{p}% من فلوسك راحت في بطنك. مبروك يا بطن.','بـ{a} كنت جبت التلاجة نفسها.','إنت مش جعان، إنت زهقان ومعاك موبايل.']],
+coffee:[['{a} on drinks. You basically own the café.','Your blood type is now latte.','The barista starts it when they see you.'],['{a} مشروبات؟ إنت شريك في الكافيه ولا إيه.','فصيلة دمك بقت لاتيه.','الباريستا بيعمل طلبك أول ما يلمحك.','القهوة بقت فاتورة شهرية زي النت.','بـ{a} كنت اشتريت ماكينة وقعدت في بيتكم.','إنت صاحي بالقهوة ومفلس بيها.']],
+shopping:[['{a} shopping. Your cart never sleeps.','"It was on sale" is not a savings plan.','Your closet is asking for mercy.'],['{a} شوبينج؟ الكارت بتاعك شغال ورديتين.','"كان عليه خصم" مش خطة توفير.','الدولاب بيقولك كفاية.','ومع ذلك هتقول مفيش حاجة ألبسها.','إنت مش بتشتري، إنت بتنقذ العروض.','المول المفروض يديك أسهم.']],
+transport:[['{a} on rides. You could marry the driver.','Walking is free, just saying.'],['{a} مواصلات؟ إنت عايش في العربية.','السواق بقى عارف أسرارك كلها.','المشي ببلاش على فكرة.','بـ{a} كنت قربت تجيب عجلة وتخلص.','نازل كل يوم رايح فين يا أستاذ؟']],
+fun:[['{a} on fun. At least you smiled.','Entertainment: 10. Wallet: 0.'],['{a} ترفيه؟ على الأقل اتبسطت.','إنت منبسط والمحفظة مكتئبة.','الخروجة اللي "على قدنا" طلعت على قد مرتبين.','عايش حياتك، وآخر الشهر نشوف.']],
+bills:[['{a} bills. Check what you never use.','Subscriptions: the quiet thieves.'],['{a} فواتير؟ راجع اشتراكاتك، فيه حاجة ناسيها.','النت واخد حقه تالت ومتلت.','الاشتراكات دي حرامية مؤدبين.','دي الوحيدة اللي مش هلومك عليها. أوي.']],
+other:[['{a} on "others". Very mysterious.','Even you do not know what this was.'],['{a} "حاجات تانية"؟ إيه الغموض ده.','دي فلوس اختفت في ظروف غامضة.','صنّفها بقى بدل ما نفتح تحقيق.','"حاجات" دي أغلى محل في مصر.']]};
+const TIPS=[['Wait 24 hours before any non-essential buy.','Move savings out on payday, not at month end.','Give your top category a weekly cap.','Delete saved cards from apps.','Pick two no-spend days a week.'],['استنى 24 ساعة قبل أي حاجة مش ضرورية.','حوّش أول ما الفلوس تنزل مش آخر الشهر.','حط سقف أسبوعي لأكبر تصنيف.','امسح الكارت المحفوظ من التطبيقات.','اختار يومين في الأسبوع من غير أي صرف.','انزل بكاش على قد المشوار.','اكتب اللي عايز تشتريه واقراه بعد أسبوع.']];
+const T=p=>L(p[0],p[1]);
+function analyze(){const old=range;range=30;const s=stats();range=old;const ex=s.ex,top=s.by[0];if(!top)return null;
+const big=[...ex].sort((a,b)=>b.amt-a.amt)[0],small=ex.filter(x=>x.amt<=100),names={};ex.forEach(x=>{const n=x.name.trim().toLowerCase();(names[n]=names[n]||[]).push(x)});
+const rep=Object.values(names).sort((a,b)=>b.length-a.length)[0],wk=sum(ex.filter(x=>[5,6].includes(new Date(x.date+'T12:00').getDay()))),days=Math.max(1,Math.round((new Date(today())-new Date(ex.map(x=>x.date).sort()[0]))/864e5)+1);
+return{...s,top,big,small,rep,wkp:Math.round(wk/s.spent*100),daily:s.spent/days,days,p:Math.round(top.v/s.spent*100)}}
+const lineFor=(k,v,p)=>pick(k,T(LINES[k])).replaceAll('{a}',money(v)).replaceAll('{p}',p);
+function insights(a){const o=[];
+if(a.rep.length>2)o.push(L(`"${a.rep[0].name}" appeared ${a.rep.length} times: ${money(sum(a.rep))}. At this pace about ${money(sum(a.rep)/a.days*365)} a year.`,`"${a.rep[0].name}" اتكررت ${a.rep.length} مرات بـ${money(sum(a.rep))}. لو كملت كده يبقى حوالي ${money(sum(a.rep)/a.days*365)} في السنة.`));
+if(a.small.length>3)o.push(L(`${a.small.length} small buys added up to ${money(sum(a.small))}.`,`${a.small.length} حاجات "صغيرة" لمّت ${money(sum(a.small))}. الفكة بتغدر.`));
+if(a.wkp>40)o.push(L(`Friday and Saturday take ${a.wkp}% of your spending.`,`الجمعة والسبت بياخدوا ${a.wkp}% من مصروفك. الويك إند ده خطر.`));
+if(a.income)o.push(a.saved<0?L(`You spent ${money(-a.saved)} more than you earned.`,`صرفت أكتر من دخلك بـ${money(-a.saved)}.`):L(`You kept ${Math.round(a.saved/a.income*100)}% of your income.`,`حوشت ${Math.round(a.saved/a.income*100)}% من دخلك.`));
+if(a.prevSpent)o.push(L(`Previous 30 days: ${money(a.prevSpent)}. Now: ${money(a.spent)}.`,`الـ30 يوم اللي قبلهم: ${money(a.prevSpent)}، ودلوقتي: ${money(a.spent)}.`));
+o.push(L(`Daily average: ${money(a.daily)}.`,`متوسط يومك ${money(a.daily)}.`));return o}
+function localAnswer(t){const a=analyze();if(!a)return L('No expenses in the last 30 days. Add some first.','مفيش مصاريف في آخر 30 يوم. سجّل الأول وأنا أظبطك.');
+const open=pick('o'+level,OPEN[level](L)),has=r=>r.test(t);
+const k=has(/food|أكل|اكل|دليفري/i)?'food':has(/coffee|drink|قهو|مشروب/i)?'coffee':has(/shop|شوبينج|لبس/i)?'shopping':has(/transport|uber|مواصلات|[اأ]وبر/i)?'transport':has(/fun|خروج|ترفيه/i)?'fun':has(/bill|فواتير|نت|اشتراك/i)?'bills':'';
+if(has(/save|[اأ]حوش|[اأ]وفر|توفير|تحويش/i)){const goal=num((t.match(/[\d٠-٩][\d٠-٩,٬.٫]*/)||[''])[0])||S.goal||a.top.v/4,cut=Math.min(100,Math.round(goal/a.top.v*100));return L(`${open}\nTo save ${money(goal)}: cut ${cn(a.top.k)} by ${cut}% (it is ${money(a.top.v)} now).${goal>a.top.v?' That alone is not enough, trim another category too.':''}`,`${open}\nعشان توفر ${money(goal)}: قلل ${cn(a.top.k)} بنسبة ${cut}% (هي دلوقتي ${money(a.top.v)}).${goal>a.top.v?' ودي لوحدها مش هتكفي، قص من تصنيف كمان.':''}`)}
+if(k){const v=a.by.find(x=>x.k===k)?.v||0;return v?`${lineFor(k,v,Math.round(v/a.spent*100))}\n${cn(k)}: ${money(v)} (${Math.round(v/a.spent*100)}%)`:L(`Nothing on ${cn(k)}. Suspiciously good.`,`ولا جنيه على ${cn(k)}. حاجة تقلق من كتر ما هي حلوة.`)}
+if(has(/biggest|[اأ]كبر|[اأ]غلى/i))return`${open}\n${a.big.name}: ${money(a.big.amt)} (${a.big.date})`;
+if(has(/reduce|cut|[اأ]قلل|نصيح|tip/i))return`${open}\n• ${pick('tip',T(TIPS))}\n• ${pick('tip',T(TIPS))}`;
+return`${open}\n${lineFor(a.top.k,a.top.v,a.p)}\n\n${insights(a).slice(0,3).map(x=>'• '+x).join('\n')}`}
+const DAILY_USER=15;
+const aiLeft=()=>{const u=S.aiUse;return u&&u.d===today()?Math.max(0,DAILY_USER-u.n):DAILY_USER};
+function habitsOf(){const a=analyze();if(!a)return null;return{repeat:a.rep.length>1?[a.rep[0].name.slice(0,40),a.rep.length,sum(a.rep)]:null,smallBuys:[a.small.length,sum(a.small)],weekendPct:a.wkp,dailyAvg:Math.round(a.daily)}}
+function aiContext(){const old=range;range=30;const s=stats();range=old;
+const months=[5,4,3,2,1,0].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return[m,sum(S.tx.filter(x=>!x.inc&&x.date.startsWith(m)))]}).filter(m=>m[1]),all=totals(S.tx);
+return JSON.stringify({today:today(),cur:S.cur,monthlyBudget:S.budget,savingsGoal:S.goal,txCount:S.tx.length,
+last30:{spent:s.spent,income:s.income,saved:s.saved,prevSpent:s.prevSpent,byCat:s.by.map(x=>[x.k,x.v,Math.round(x.v/s.spent*100)]),topExpenses:[...s.ex].sort((a,b)=>b.amt-a.amt).slice(0,5).map(x=>[x.date,x.name.slice(0,40),x.amt,x.cat])},
+thisMonthSpent:s.month,months,habits:habitsOf(),allTime:{spent:all.spent,income:all.income},
+recent:[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25).map(x=>[x.date,x.name.slice(0,40),x.amt,x.cat,x.inc?'in':'out'])})}
+async function askAI(o={}){if(!CHAT_URL)return null;if(!aiLeft())return{limit:true};
+S.did=S.did||(self.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+try{const res=await fetch(CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({mode:o.mode||'chat',lang:S.lang,level,cur:S.cur,did:S.did,msgs:o.msgs||chat.filter(m=>!m.fb).slice(-6).map(m=>({role:m.role,content:String(m.content).slice(0,500)})),ctx:aiContext()})});
+if(res.status===429)return{limit:true};if(!res.ok)return null;
+const j=await res.json();if(!j||typeof j.reply!=='string'||!j.reply.trim())return null;
+const u=S.aiUse&&S.aiUse.d===today()?S.aiUse.n:0;S.aiUse={d:today(),n:typeof j.left==='number'?Math.min(DAILY_USER,Math.max(u+1,DAILY_USER-j.left)):u+1};save();
+return{text:j.reply.trim()}}catch(e){return null}finally{clearTimeout(to)}}
+async function ask(t){if(!t||thinking)return;chat.push({role:'user',content:t.slice(0,500)});if(!CHAT_URL){chat.push({role:'assistant',content:localAnswer(t)});return render()}thinking=true;render();
+const r=await askAI();let text,fb=false;
+if(r&&r.text)text=r.text;else{text=localAnswer(t);fb=!!CHAT_URL;if(r&&r.limit)text=L("You've used today's smart answers. Here's the quick version:",'خلصت أسئلتك الذكية النهاردة. دي النسخة السريعة:')+'\n'+text}
+chat.push({role:'assistant',content:text,fb});thinking=false;render()}
+async function roast(){if(busy)return;const a=analyze();if(!a){note=L('Add an expense first.','سجّل مصروف الأول.');return render()}const list=insights(a),second=a.by[1];
+const rep={personality:persOf(a)[1],roast:pick('o'+level,OPEN[level](L))+' '+lineFor(a.top.k,a.top.v,a.p),waste:`${cn(a.top.k)} — ${money(a.top.v)} (${a.p}%)${second?L(', then ',' وبعدها ')+cn(second.k):''}`,habit:list[0],surprise:`${a.big.name}: ${money(a.big.amt)}. ${list[1]||''}`,tip:pick('tip',T(TIPS))};
+if(CHAT_URL&&aiLeft()){busy=true;note='';render();const r=await askAI({mode:'roast',msgs:[{role:'user',content:L('Roast my spending','حفّل على مصاريفي')}]});busy=false;if(r&&r.text)rep.roast=r.text}
+report=rep;note='';render()}
+let cands=[];
+const norm=s=>s.replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15).replace(/٫/g,'.').replace(/[٬،]/g,',').replace(/(\d),(?=\d{3}(\D|$))/g,'$1').replace(/(\d),(\d{1,2})(?!\d)/g,'$1.$2').replace(/(\d) ?\. ?(\d{2})(?!\d)/g,'$1.$2').replace(/[أإآ]/g,'ا').replace(/[ً-ْـ]/g,'');
+const DATE=/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})|(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/;
+function parseReceipt(texts){const score={};let date='';
+for(const text of texts){const lines=norm(text).split('\n').map(l=>l.trim()).filter(Boolean),found={};let carry=0;
+for(const line of lines){const d=line.match(DATE);if(d&&!date){const[y,m,day]=d[1]?[d[1],d[2],d[3]]:[d[6].length<4?'20'+d[6]:d[6],d[5],d[4]],iso=`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;if(+m<=12&&+day<=31&&iso<=today()&&iso>'2020')date=iso}
+const bad=/sub ?-?total|vat|tax|change|cash|paid|visa|discount|tel|phone|mobile|invoice|order|qty|الباقي|ضريب|خصم|المدفوع|نقد|الفرعي|تليفون|رقم|فاتوره رقم|العدد/i.test(line),strong=/grand ?total|amount due|net ?total|المطلوب|الصافي|الاجمالي الكلي/i.test(line),key=strong||/total|amount|اجمالي|المجموع/i.test(line);
+const nums=(line.replace(new RegExp(DATE,'g'),' ').replace(/\d{1,2}:\d{2}(:\d\d)?|\d+ ?%/g,' ').match(/\d+(\.\d{1,2})?/g)||[]).filter(n=>+n>=1&&+n<1e8&&(n.includes('.')||n.length<5||((key||carry)&&!bad&&n.length<9)));
+for(const n of nums){let s=1+(n.includes('.')?2:0)+((key||carry)&&!bad?10:0)+(strong&&!bad?4:0)-(bad?6:0);found[+n]=Math.max(found[+n]??-99,s)}
+carry=key&&!bad&&!nums.length}
+const max=Math.max(0,...Object.keys(found).filter(n=>found[n]>0).map(Number));if(max)found[max]+=3;
+for(const n in found)score[n]=(score[n]||0)+found[n]}
+const ranked=Object.keys(score).map(Number).filter(n=>score[n]>0).sort((a,b)=>score[b]-score[a]||b-a),all=norm(texts.join('\n'));
+const cat=[['coffee',/coffee|caf[eé]|latte|espresso|starbucks|juice|كافيه|قهوه|قهوة|عصير|مشروب/i],['food',/restaurant|burger|pizza|chicken|food|box|مطعم|برجر|بيتزا|كشري|شاورما|فراخ|وجبه|وجبة|بوكس/i],['transport',/uber|careem|fuel|petrol|بنزين|محطه وقود/i],['bills',/vodafone|orange|etisalat|فودافون|اورنج|اتصالات|كهربا|اشتراك/i],['shopping',/fashion|store|wear|market|ملابس|ماركت|محل/i]].find(c=>c[1].test(all));
+const top=score[ranked[0]]||0,second=score[ranked[1]];return{amounts:ranked.slice(0,4),sure:ranked.length>0&&(texts.length>1?top>=24:top>=16&&(second===undefined||top-second>=4)),date,cat:cat?cat[0]:'other'}}
+function clean(bmp,binary){const k=Math.min(2,1600/bmp.width,2800/bmp.height),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);const img=g.getImageData(0,0,w,h),p=img.data,gray=new Uint8Array(w*h),I=new Uint32Array((w+1)*(h+1));
+for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){const i=y*w+x,v=p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11;gray[i]=v;row+=gray[i];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+row}}
+const r=Math.max(8,w>>5);
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=gray[i];if(binary){const a=Math.max(0,x-r),b=Math.min(w,x+r),t=Math.max(0,y-r),u=Math.min(h,y+r),mean=(I[u*(w+1)+b]-I[t*(w+1)+b]-I[u*(w+1)+a]+I[t*(w+1)+a])/((b-a)*(u-t));v=v<mean*.88?0:255}p[i*4]=p[i*4+1]=p[i*4+2]=v}
+g.putImageData(img,0,0);return c}
+const loadOCR=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+let wk=null,wkT=0;
+const prog=p=>{const el=document.querySelector('[role=status]');if(el)el.textContent=L('Reading the receipt… ','بنقرا الريسيت… ')+Math.round(p*100)+'%'};
+const getWorker=()=>wk||(wk=loadOCR().then(async()=>{const w=await Tesseract.createWorker(['eng','ara'],1,{logger:m=>{if(m.status==='recognizing text')prog(m.progress)}});await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});return w}).catch(e=>{wk=null;throw e}));
+const dropWorker=()=>{clearTimeout(wkT);const w=wk;wk=null;if(w)w.then(x=>x.terminate()).catch(()=>{})};
+const warm=()=>aiP.then(ai=>{if(!ai)getWorker().catch(()=>{})});
+async function ocr(file){try{note=L('Reading on your phone… the first time takes longer.','بنقرا الريسيت على موبايلك… أول مرة بتاخد وقت أطول.');render();
+let bmp;try{bmp=await createImageBitmap(file)}catch(e){throw'img'}
+const w=await getWorker(),texts=[(await w.recognize(clean(bmp,true))).data.text];let r=parseReceipt(texts);
+if(!r.sure){texts.push((await w.recognize(clean(bmp,false))).data.text);r=parseReceipt(texts)}
+if(bmp.close)bmp.close();
+cands=r.amounts;draft={name:L('Receipt','ريسيت'),amt:r.amounts[0]||'',cat:r.cat,date:r.date||today()};editing=null;
+note=!r.amounts.length?L("Couldn't read an amount. Type it, or retake the photo flat and in good light.",'مقدرتش أقرا مبلغ. اكتبه، أو صوّر تاني والورقة مفرودة في نور كويس.'):r.sure?L('Check the amount against the receipt, then Save.','قارن المبلغ بالريسيت وبعدين احفظ.'):L('⚠️ Not sure about the total. Pick the right number below.','⚠️ مش متأكد من الإجمالي. اختار الرقم الصح من تحت.')}
+catch(e){if(e!=='img')dropWorker();note=e==='img'?L("Couldn't open this image. Try another photo.",'مقدرتش أفتح الصورة دي. جرّب صورة تانية.'):L("Couldn't load the reader. Check your internet and try again.",'القارئ ما اتحملش. اتأكد من النت وجرّب تاني.')}
+finally{clearTimeout(wkT);wkT=setTimeout(dropWorker,12e4)}busy=false;render()}
+async function scan(file){busy=true;note=L('Reading your receipt…','بنقرا الريسيت…');render();
+try{const ai=await aiP;if(!ai||!(await ai.limits()).images)return ocr(file);
+cands=[];
+const bmp=await createImageBitmap(file),k=Math.min(1,1400/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+const r=await ai.json(`Read this purchase receipt. Reply JSON only: {"name":"store and short item summary","total":number,"date":"YYYY-MM-DD or empty","category":"one of ${Object.keys(C)}"}. If it is not a readable receipt use total 0. Do not guess.`,{images:[blob]});
+if(!num(r.total))throw 1;draft={name:String(r.name||'').slice(0,60)||L('Receipt','ريسيت'),amt:num(r.total),cat:C[r.category]?r.category:'other',date:/^\d{4}-\d\d-\d\d$/.test(r.date)&&r.date<=today()?r.date:today()};editing=null;note=L('Check the details, then press Save.','راجع البيانات وبعدين دوس حفظ.')}
+catch(e){if(e!==1)return ocr(file);note=L("Couldn't read the total. Try a clearer photo.",'مش قادر أقرا الإجمالي. صوّر أوضح.')}busy=false;render()}
+async function share(){await document.fonts.load("800 48px Thmanyah",'ماجي').catch(()=>{});const per=persOf(stats()),c=document.createElement('canvas'),g=c.getContext('2d');c.width=1080;c.height=1920;g.fillStyle='#0c1710';g.fillRect(0,0,1080,1920);g.textAlign='center';g.direction=L('ltr','rtl');
+let y=420;const w=(t,s,col='#eef2ff')=>{g.fillStyle=col;g.font=`800 ${s}px ${S.lang==='ar'?'Thmanyah':'Outfit,Thmanyah'}`;let line='';for(const word of String(t).split(' ')){if(g.measureText(line+word).width>900&&line){g.fillText(line,540,y);y+=s*1.4;line=''}line+=word+' '}g.fillText(line,540,y);y+=s*2.2};
+w('MagiCash',60,'#85bb65');w(per[0],200);w(report.personality,76);w(report.roast,48,'#a5bba8');
+c.toBlob(blob=>{if(blob)saveBlob('magicash-card.png',blob)})}
+const saveBlob=async(name,blob)=>{const d=await dlP;try{if(d)await d.save({filename:name,data:blob});else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}}catch(e){note=L('The file was not saved.','الملف ما اتحفظش.');render()}};
+const csvCell=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+const exportJson=()=>saveBlob(`magicash-backup-${today()}.json`,new Blob([JSON.stringify({app:'magicash',v:1,exported:today(),cur:S.cur,budget:S.budget,goal:S.goal,tx:S.tx},null,1)],{type:'application/json'}));
+const exportCsv=()=>saveBlob(`magicash-${today()}.csv`,new Blob(['﻿'+['date,type,category,description,amount,currency'].concat([...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,x.inc?'income':'expense',x.cat,x.name,x.amt,S.cur].map(csvCell).join(','))).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+async function importBackup(file){try{if(file.size>20e6)throw 0;const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.tx))throw 0;const have=new Set(S.tx.map(x=>x.id)),add=sane(d.tx).filter(x=>!have.has(x.id));S.tx=S.tx.concat(add);if(!S.budget)S.budget=+d.budget||0;if(!S.goal)S.goal=+d.goal||0;save();note=L(`Imported ${add.length} transactions.`,`اتضاف ${add.length} عملية.`)}catch(e){note=L("That file isn't a valid MagiCash backup.",'الملف ده مش نسخة MagiCash صالحة.')}render()}
+const backupCard=()=>card('💾 '+L('Backup','النسخ الاحتياطي'),`<p class="m">${L('Your data lives only in this browser. Export a backup regularly, and before clearing browser data.','بياناتك محفوظة على المتصفح ده بس. صدّر نسخة احتياطية بشكل دوري وقبل ما تمسح بيانات المتصفح.')}</p><div class="row">${btn('exportJson',L('Export backup','تصدير نسخة احتياطية'),'go')}${btn('exportCsv',L('Export CSV (Excel)','تصدير CSV (إكسل)'))}<label>${L('Import backup','استيراد نسخة')} <input type="file" id="importFile" accept="application/json,.json"></label></div>`);
+const acts={
+go:v=>{page=v;note=''},lang:()=>{S.lang=L('ar','en');report=null;verdict='';note=''},range:v=>range=+v,level:v=>level=+v,
+start:()=>{const n=$('newName').value.trim();if(!n){$('newName').focus();return false}S.name=n.slice(0,30);if($('newEmail'))S.email=$('newEmail').value.trim();if(CLOUD_ON&&!S.uid)gp=true},
+how:()=>{$('how').scrollIntoView();return false},
+saveTx:()=>{const amt=num($('fAmt').value),name=$('fName').value.trim();if(!amt||!name){const ids=['fType','fName','fAmt','fCat','fDate'],v=ids.map(i=>$(i).value);note=L('Add a description and an amount.','اكتب الوصف والمبلغ.');render();ids.forEach((i,j)=>{if($(i))$(i).value=v[j]});return false}const x={id:editing||Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,amt,cat:$('fCat').value,date:$('fDate').value||today(),inc:!!$('fType').value};S.tx=S.tx.filter(t=>t.id!==x.id).concat(x);editing=draft=null;note=L('Saved ✅','اتسجلت ✅')},
+cancel:()=>{editing=draft=null;note=''},edit:v=>{editing=v;draft=null;scrollTo(0,0)},del:v=>{S.tx=S.tx.filter(x=>x.id!==v);if(editing===v)editing=null},
+demo:()=>{S.tx=[['Salary',18000,'other',1,12],['Coffee',950,'coffee',0,1],['Delivery',2600,'food',0,3],['Uber',1850,'transport',0,5],['T-shirt & shoes',3500,'shopping',0,8],['Cinema',900,'fun',0,10],['Netflix & internet',600,'bills',0,15]].map((a,i)=>({id:'d'+i,name:a[0],amt:a[1],cat:a[2],inc:!!a[3],date:today(a[4])}));S.budget=S.budget||12000;S.goal=S.goal||5000},
+judge:()=>{const p=num($('price').value),left=S.budget-stats().month;verdict=!p?L('Enter the price.','اكتب السعر.'):!S.budget?L('Set a monthly budget first.','حدد ميزانية الشهر الأول.'):p>left?L('Rejected. You cannot afford it.','مرفوض. رُفعت الجلسة.'):p>left*.3?L('Sleep on it first.','فكّر لبكرة.'):L('Approved. Enjoy it.','براءة. اشتريها.')},
+wipe:()=>{if(!armed){armed=true;return}try{localStorage.removeItem(KEY)}catch(e){}S={...S,name:'',email:'',tx:[],budget:0,goal:0};chat=[];report=null;armed=false;more=50;page='dashboard'},
+hide:()=>{S.hide=!S.hide},aopen:v=>{auth=mkAuth(v);gp=false;if(S.name)page='prefs'},amode:v=>{auth=mkAuth(v)},aclose:()=>{auth=null},gpUp:()=>{gp=false;auth=mkAuth('up');page='prefs'},gpLater:()=>{gp=false;S.gDismiss=today()},gDis:()=>{S.gDismiss=today()},logout:()=>{logout();return false},syncnow:()=>{syncNow();return false},delopen:()=>{auth=mkAuth('del')},more:()=>{more+=50},exportJson:()=>{exportJson();return false},exportCsv:()=>{exportCsv();return false},amt:v=>{$('fAmt').value=v;draft.amt=+v;return false},ask:v=>{ask(v);return false},send:()=>{ask($('ask').value.trim());return false},roast:()=>{roast();return false},share:()=>{share();return false}};
+$('app').onclick=e=>{if(e.target.id==='camera'||e.target.id==='receipt')warm();const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a!=='wipe')armed=false;if(b.dataset.a!=='logout')armOut=false;if(acts[b.dataset.a](b.dataset.v)===false)return;save();render()};
+$('app').onchange=e=>{const t=e.target,i=t.id;if(i==='receipt'||i==='camera'){if(t.files[0]){page='transactions';scan(t.files[0])}return}
+if(i==='importFile'){if(t.files[0])importBackup(t.files[0]);return}
+if(i==='q'){q=t.value;more=50}else if(i==='fcat'){fcat=t.value;more=50}else if(i==='fdate'){fdate=t.value;more=50}else if(i==='budget'||i==='goal')S[i]=num(t.value);else if(i==='cur'||i==='email')S[i]=t.value;else if(i==='name')S.name=t.value.trim()||S.name;else return;save();render()};
+$('app').onkeydown=e=>{if(e.key==='Escape'&&gp){gp=false;S.gDismiss=today();save();render();return}if(e.key!=='Enter')return;const a={ask:'send',newName:'start',newEmail:'start',price:'judge',fName:'saveTx',fAmt:'saveTx',fDate:'saveTx'}[e.target.id];if(a)document.querySelector(`[data-a=${a}]`).click()};
+let tm;const later=f=>{clearTimeout(tm);tm=setTimeout(f,300)};
+$('app').oninput=e=>{const t=e.target,i=t.id;if(i==='q'){q=t.value;more=50;later(render)}else if(i==='budget'||i==='goal'){S[i]=num(t.value);save();later(render)}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+$('app').onsubmit=e=>{e.preventDefault();if(e.target.id==='aForm')authGo();else if(e.target.id==='aDel')delGo()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(S.uid)flush()}else if(S.uid&&hiddenAt&&Date.now()-hiddenAt>6e5)pullSync().then(ok=>ok&&render())});
+addEventListener('online',()=>{if(S.uid)bootCloud()});
+render();
+bootCloud();
+</script>
+</body>
+</html>
