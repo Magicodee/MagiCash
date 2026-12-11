@@ -1,6 +1,6 @@
 // Adds the notifications card to the Settings page.
-const PUSH_URL = '';    // your push Worker URL, no trailing slash
-const VAPID_PUBLIC = ''; // public key from keys.html
+const PUSH_URL = 'https://magicash-push.ma9834673.workers.dev';    // your push Worker URL, no trailing slash
+const VAPID_PUBLIC = 'BEr8fKxDWNNjI0YddEzYQ_Yba9ZOqZrWqkiZ4XQhFJj2ZEVRXr8PlbBGnwSQxqp9LXb8aWfS2b839J-DH90Zp4U'; // public key from keys.html
 (() => {
   const t = (en, ar) => S.lang === 'ar' ? ar : en;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
